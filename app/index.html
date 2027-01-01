@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PTO Backend Debug UI</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 920px;
+        margin: 24px auto;
+        padding: 0 16px;
+        color: #111827;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 14px;
+        background: #fff;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        margin-top: 8px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 8px;
+        margin-top: 4px;
+        box-sizing: border-box;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .req {
+        border-top: 1px solid #e5e7eb;
+        padding: 8px 0;
+        font-size: 14px;
+      }
+      .muted {
+        color: #6b7280;
+        font-size: 13px;
+      }
+      pre {
+        background: #f3f4f6;
+        padding: 10px;
+        border-radius: 6px;
+        overflow: auto;
+        font-size: 12px;
+      }
+      @media (max-width: 720px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PTO Backend Debug UI (No Login Yet)</h1>
+    <p class="muted">
+      Targets <code>GET /employees</code>, <code>POST /leave-requests</code>,
+      and <code>POST /leave-requests/{id}/decision</code>.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Submit Leave Request</h2>
+        <label
+          >API Base URL
+          <input id="baseUrl" value="http://127.0.0.1:8080" />
+        </label>
+        <label
+          >Employee
+          <select id="employeeId"></select>
+        </label>
+        <label
+          >Start Date
+          <input id="startDate" type="date" value="2026-03-02" />
+        </label>
+        <label
+          >End Date
+          <input id="endDate" type="date" value="2026-03-02" />
+        </label>
+        <label
+          >Units (0.5 or full days)
+          <input id="units" type="number" step="0.5" min="0.5" value="0.5" />
+        </label>
+        <label
+          >Idempotency Key (reuse to test replay)
+          <input id="idemKey" value="demo-key-1" />
+        </label>
+        <div class="row">
+          <button id="submitBtn" type="button">Submit Request</button>
+          <button id="refreshBtn" type="button">Refresh Employees</button>
+        </div>
+        <p class="muted">
+          Not wired yet: Login/Logout, Cancel/Refund, Department Calendar, File
+          Upload, HR Policy CRUD.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>2. Employees, Balances & Approvals</h2>
+        <div id="employeesList">Loading...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px">
+      <h2>Last API Response</h2>
+      <pre id="output">Ready.</pre>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const base = () => $("baseUrl").value.replace(/\/+$/, "");
+
+      async function api(path, options = {}) {
+        const res = await fetch(`${base()}${path}`, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        $("output").textContent = JSON.stringify(
+          { status: res.status, data },
+          null,
+          2,
+        );
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        return data;
+      }
+
+      async function loadEmployees() {
+        const selectedBefore = $("employeeId").value;
+        const data = await api("/employees");
+        const employees = data.employees || [];
+
+        $("employeeId").innerHTML = employees
+          .map(
+            (e) =>
+              `<option value="${e.employee_id}">${e.name} (${e.balance_days}d)</option>`,
+          )
+          .join("");
+        if (selectedBefore) $("employeeId").value = selectedBefore;
+
+        $("employeesList").innerHTML = employees
+          .map((e) => {
+            const reqs =
+              (e.requests || [])
+                .map(
+                  (r) => `
+          <div class="req">
+            <strong>${r.request_id}</strong> · ${r.start_date} to ${r.end_date} · ${r.units}d · <b>${r.status}</b>
+            ${
+              r.status === "pending"
+                ? `
+              <div class="row">
+                <button type="button" onclick="decide('${r.request_id}', 'approve')">Approve</button>
+                <button type="button" onclick="decide('${r.request_id}', 'reject')">Reject</button>
+              </div>`
+                : ""
+            }
+          </div>
+        `,
+                )
+                .join("") || `<div class="muted">No requests yet.</div>`;
+
+            return `
+          <div class="req">
+            <div><strong>${e.name}</strong> <span class="muted">(${e.department})</span></div>
+            <div>Balance: <strong>${e.balance_days}</strong> days</div>
+            ${reqs}
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      async function decide(requestId, decision) {
+        try {
+          await api(`/leave-requests/${requestId}/decision`, {
+            method: "POST",
+            body: JSON.stringify({ decision, note: `UI ${decision}` }),
+          });
+          await loadEmployees();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+      $("submitBtn").addEventListener("click", async () => {
+        const payload = {
+          employee_id: $("employeeId").value,
+          start_date: $("startDate").value,
+          end_date: $("endDate").value,
+          units: Number($("units").value),
+          idempotency_key: $("idemKey").value.trim(),
+        };
+        try {
+          await api("/leave-requests", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          await loadEmployees();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      $("refreshBtn").addEventListener("click", () =>
+        loadEmployees().catch((e) => alert(e.message)),
+      );
+      loadEmployees().catch(() => {
+        $("employeesList").textContent = "Start FastAPI on :8080 first.";
+      });
+    </script>
+  </body>
+</html>
