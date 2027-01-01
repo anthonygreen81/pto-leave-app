@@ -3,229 +3,773 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PTO Backend Debug UI</title>
+    <title>AbsenceFlow — Leave & Absence Portal</title>
     <style>
+      :root {
+        --bg: #eef2f6;
+        --surface: #ffffff;
+        --surface-soft: #f8fafc;
+        --border: #dbe3ec;
+        --text: #0f172a;
+        --muted: #64748b;
+        --blue: #2563eb;
+        --blue-soft: #eff6ff;
+        --teal: #0f766e;
+        --amber: #b45309;
+        --amber-bg: #fef3c7;
+        --green: #15803d;
+        --green-bg: #dcfce7;
+        --red: #b91c1c;
+        --red-bg: #fee2e2;
+        --radius: 14px;
+        --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
-        font-family: system-ui, sans-serif;
-        max-width: 920px;
-        margin: 24px auto;
-        padding: 0 16px;
-        color: #111827;
+        margin: 0;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 24px;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+      .shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
         gap: 16px;
-      }
-      .card {
-        border: 1px solid #d1d5db;
-        border-radius: 8px;
-        padding: 14px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--border);
         background: #fff;
       }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1d4ed8, #0f766e);
+        color: #fff;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+      .brand-title {
+        font-weight: 700;
+        font-size: 16px;
+      }
+      .brand-sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .role-tabs {
+        display: flex;
+        gap: 6px;
+        background: var(--surface-soft);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      .tab {
+        border: 0;
+        background: transparent;
+        padding: 7px 14px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .tab.active {
+        background: #fff;
+        color: var(--blue);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .status-pill.offline {
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+
+      .content {
+        padding: 24px;
+        display: grid;
+        gap: 20px;
+      }
+      .balances {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .stat {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        background: var(--surface-soft);
+      }
+      .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .stat-val {
+        font-size: 26px;
+        font-weight: 700;
+        margin: 6px 0 4px;
+      }
+      .bar {
+        height: 6px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        background: var(--blue);
+      }
+      .stat-meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: #fff;
+        padding: 18px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .card-head h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .dow {
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        padding: 4px 0;
+      }
+      .day {
+        min-height: 82px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 6px;
+        background: #fff;
+        font-size: 12px;
+      }
+      .day.muted {
+        background: #f8fafc;
+        color: #94a3b8;
+      }
+      .chip {
+        display: block;
+        margin-top: 4px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip.approved {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .chip.pending {
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+
       label {
         display: block;
-        font-size: 13px;
-        margin-top: 8px;
+        font-size: 12px;
         font-weight: 600;
+        color: #334155;
+        margin-top: 10px;
       }
       input,
       select,
-      button {
+      textarea {
         width: 100%;
-        padding: 8px;
-        margin-top: 4px;
-        box-sizing: border-box;
-      }
-      button {
-        cursor: pointer;
-        font-weight: 600;
+        margin-top: 5px;
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        font-size: 13px;
+        background: #fff;
       }
       .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .actions {
         display: flex;
-        gap: 8px;
-        margin-top: 8px;
+        gap: 10px;
+        margin-top: 14px;
       }
-      .req {
-        border-top: 1px solid #e5e7eb;
-        padding: 8px 0;
-        font-size: 14px;
+      button.primary {
+        flex: 1;
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: var(--blue);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
       }
-      .muted {
-        color: #6b7280;
+      button.secondary {
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: var(--surface-soft);
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .queue-item {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 10px;
+        background: var(--surface-soft);
         font-size: 13px;
       }
-      pre {
-        background: #f3f4f6;
-        padding: 10px;
-        border-radius: 6px;
-        overflow: auto;
-        font-size: 12px;
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
       }
-      @media (max-width: 720px) {
-        .grid {
+      .badge.pending {
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+      .badge.approved {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .badge.rejected {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .btn-sm {
+        padding: 6px 10px;
+        border-radius: 7px;
+        border: 0;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .approve {
+        background: var(--green);
+        color: #fff;
+      }
+      .reject {
+        background: var(--red);
+        color: #fff;
+      }
+      .footer-note {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-soft);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      @media (max-width: 980px) {
+        .balances {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .main-grid {
           grid-template-columns: 1fr;
         }
       }
     </style>
   </head>
   <body>
-    <h1>PTO Backend Debug UI (No Login Yet)</h1>
-    <p class="muted">
-      Targets <code>GET /employees</code>, <code>POST /leave-requests</code>,
-      and <code>POST /leave-requests/{id}/decision</code>.
-    </p>
-
-    <div class="grid">
-      <div class="card">
-        <h2>1. Submit Leave Request</h2>
-        <label
-          >API Base URL
-          <input id="baseUrl" value="http://127.0.0.1:8080" />
-        </label>
-        <label
-          >Employee
-          <select id="employeeId"></select>
-        </label>
-        <label
-          >Start Date
-          <input id="startDate" type="date" value="2026-03-02" />
-        </label>
-        <label
-          >End Date
-          <input id="endDate" type="date" value="2026-03-02" />
-        </label>
-        <label
-          >Units (0.5 or full days)
-          <input id="units" type="number" step="0.5" min="0.5" value="0.5" />
-        </label>
-        <label
-          >Idempotency Key (reuse to test replay)
-          <input id="idemKey" value="demo-key-1" />
-        </label>
-        <div class="row">
-          <button id="submitBtn" type="button">Submit Request</button>
-          <button id="refreshBtn" type="button">Refresh Employees</button>
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">AF</div>
+          <div>
+            <div class="brand-title">AbsenceFlow · Leave & Absence Portal</div>
+            <div class="brand-sub">
+              Preview Console · FastAPI + PostgreSQL Backend Target
+            </div>
+          </div>
         </div>
-        <p class="muted">
-          Not wired yet: Login/Logout, Cancel/Refund, Department Calendar, File
-          Upload, HR Policy CRUD.
-        </p>
+
+        <div class="role-tabs" role="tablist">
+          <button class="tab active" data-role="employee">Employee View</button>
+          <button class="tab" data-role="manager">Manager View</button>
+          <button class="tab" data-role="hr">HR Admin View</button>
+        </div>
+
+        <div id="apiStatus" class="status-pill offline">
+          Preview Mode (Fallback Data)
+        </div>
       </div>
 
-      <div class="card">
-        <h2>2. Employees, Balances & Approvals</h2>
-        <div id="employeesList">Loading...</div>
-      </div>
-    </div>
+      <div class="content">
+        <div class="balances" id="balancesRow"></div>
 
-    <div class="card" style="margin-top: 16px">
-      <h2>Last API Response</h2>
-      <pre id="output">Ready.</pre>
+        <div class="main-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2 id="calTitle">Team & Personal Calendar · February 2026</h2>
+              <div style="display: flex; gap: 8px; align-items: center">
+                <input
+                  id="apiUrl"
+                  value="http://127.0.0.1:8080"
+                  style="width: 210px; margin: 0; padding: 6px 10px"
+                  title="Backend API URL"
+                />
+                <button class="secondary" id="reloadBtn" type="button">
+                  Sync API
+                </button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="legend">
+              <span
+                ><i
+                  class="dot"
+                  style="
+                    background: var(--green-bg);
+                    border: 1px solid var(--green);
+                  "
+                ></i
+                >Approved Leave</span
+              >
+              <span
+                ><i
+                  class="dot"
+                  style="
+                    background: var(--amber-bg);
+                    border: 1px solid var(--amber);
+                  "
+                ></i
+                >Pending Approval</span
+              >
+              <span
+                ><i
+                  class="dot"
+                  style="
+                    background: var(--blue-soft);
+                    border: 1px solid var(--blue);
+                  "
+                ></i
+                >Backend Scope Note</span
+              >
+            </div>
+          </div>
+
+          <div style="display: grid; gap: 16px">
+            <div class="card" id="requestPanel">
+              <div class="card-head"><h2>Submit Leave Request</h2></div>
+              <label
+                >Employee
+                <select id="empSelect"></select>
+              </label>
+              <div class="row">
+                <label
+                  >Start Date
+                  <input id="startDate" type="date" value="2026-02-18"
+                /></label>
+                <label
+                  >End Date <input id="endDate" type="date" value="2026-02-19"
+                /></label>
+              </div>
+              <div class="row">
+                <label
+                  >Units (0.5 / Full Days)
+                  <input
+                    id="units"
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    value="2.0"
+                /></label>
+                <label
+                  >Idempotency Key <input id="idemKey" value="demo-req-101"
+                /></label>
+              </div>
+              <label
+                >Notes (Optional)
+                <textarea
+                  id="notes"
+                  rows="2"
+                  placeholder="Coverage handoff or reason..."
+                ></textarea>
+              </label>
+              <div class="actions">
+                <button class="primary" id="submitReqBtn" type="button">
+                  Submit Request
+                </button>
+              </div>
+              <div
+                id="feedback"
+                style="margin-top: 10px; font-size: 12px; color: var(--muted)"
+              ></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 id="queueTitle">Requests & Approval Queue</h2>
+              </div>
+              <div id="queueList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <span
+          >Demo scope: Client preview only. Real auth, HR policy CRUD,
+          cancellations/refunds, and DB persistence wire in next.</span
+        >
+        <span id="activeRoleNote">Role: Employee</span>
+      </div>
     </div>
 
     <script>
-      const $ = (id) => document.getElementById(id);
-      const base = () => $("baseUrl").value.replace(/\/+$/, "");
+      const FALLBACK_EMPLOYEES = [
+        {
+          employee_id: "emp-1",
+          name: "Maya Patel",
+          department: "Apparel Ops",
+          balance_days: 12.0,
+          booked_ranges: [{ start_date: "2026-02-10", end_date: "2026-02-12" }],
+          requests: [
+            {
+              request_id: "req-demo1",
+              employee_id: "emp-1",
+              start_date: "2026-02-10",
+              end_date: "2026-02-12",
+              units: 3,
+              status: "approved",
+            },
+          ],
+        },
+        {
+          employee_id: "emp-2",
+          name: "Carlos Rivera",
+          department: "Sourcing",
+          balance_days: 8.5,
+          booked_ranges: [{ start_date: "2026-02-20", end_date: "2026-02-20" }],
+          requests: [
+            {
+              request_id: "req-demo2",
+              employee_id: "emp-2",
+              start_date: "2026-02-24",
+              end_date: "2026-02-25",
+              units: 2,
+              status: "pending",
+            },
+          ],
+        },
+        {
+          employee_id: "emp-3",
+          name: "Hannah Brooks",
+          department: "QA & Compliance",
+          balance_days: 5.0,
+          booked_ranges: [],
+          requests: [],
+        },
+      ];
 
-      async function api(path, options = {}) {
-        const res = await fetch(`${base()}${path}`, {
-          headers: { "Content-Type": "application/json" },
-          ...options,
-        });
-        const data = await res.json().catch(() => ({}));
-        $("output").textContent = JSON.stringify(
-          { status: res.status, data },
-          null,
-          2,
+      let state = {
+        role: "employee",
+        employees: structuredClone(FALLBACK_EMPLOYEES),
+        live: false,
+      };
+      const $ = (id) => document.getElementById(id);
+      const apiBase = () => $("apiUrl").value.trim().replace(/\/+$/, "");
+
+      function renderBalances() {
+        const totalBal = state.employees.reduce(
+          (s, e) => s + Number(e.balance_days || 0),
+          0,
         );
-        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        return data;
+        const allReqs = state.employees.flatMap((e) =>
+          (e.requests || []).map((r) => ({ ...r, empName: e.name })),
+        );
+        const pendingCount = allReqs.filter(
+          (r) => r.status === "pending",
+        ).length;
+        const approvedCount = allReqs.filter(
+          (r) => r.status === "approved",
+        ).length;
+        const cards = [
+          {
+            label: "Total Balance Pool",
+            val: `${totalBal.toFixed(1)}d`,
+            pct: 72,
+            meta: `${state.employees.length} active employees`,
+          },
+          {
+            label: "Pending Approvals",
+            val: pendingCount,
+            pct: Math.min(100, pendingCount * 25),
+            meta: "Awaiting manager review",
+          },
+          {
+            label: "Approved Leaves",
+            val: approvedCount,
+            pct: Math.min(100, approvedCount * 20),
+            meta: "Deducted in backend",
+          },
+          {
+            label: "Policy Rules",
+            val: "0.5d / Overlap",
+            pct: 100,
+            meta: "Idempotent API guards",
+          },
+        ];
+        $("balancesRow").innerHTML = cards
+          .map(
+            (c) => `
+        <div class="stat">
+          <div class="stat-label">${c.label}</div>
+          <div class="stat-val">${c.val}</div>
+          <div class="bar"><i style="width:${c.pct}%"></i></div>
+          <div class="stat-meta">${c.meta}</div>
+        </div>
+      `,
+          )
+          .join("");
       }
 
-      async function loadEmployees() {
-        const selectedBefore = $("employeeId").value;
-        const data = await api("/employees");
-        const employees = data.employees || [];
+      function renderCalendar() {
+        const dows = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        const reqs = state.employees.flatMap((e) =>
+          (e.requests || []).map((r) => ({ ...r, empName: e.name })),
+        );
+        let html = dows.map((d) => `<div class="dow">${d}</div>`).join("");
+        for (let day = 1; day <= 28; day++) {
+          const iso = `2026-02-${String(day).padStart(2, "0")}`;
+          const matches = reqs
+            .filter((r) => iso >= r.start_date && iso <= r.end_date)
+            .slice(0, 2);
+          const chips = matches
+            .map(
+              (m) =>
+                `<span class="chip ${m.status}">${m.empName.split(" ")[0]} · ${m.status}</span>`,
+            )
+            .join("");
+          html += `<div class="day"><strong>${day}</strong>${chips}</div>`;
+        }
+        $("calGrid").innerHTML = html;
+      }
 
-        $("employeeId").innerHTML = employees
+      function renderQueue() {
+        const sel = $("empSelect");
+        const prev = sel.value;
+        sel.innerHTML = state.employees
           .map(
             (e) =>
               `<option value="${e.employee_id}">${e.name} (${e.balance_days}d)</option>`,
           )
           .join("");
-        if (selectedBefore) $("employeeId").value = selectedBefore;
+        if (prev) sel.value = prev;
 
-        $("employeesList").innerHTML = employees
-          .map((e) => {
-            const reqs =
-              (e.requests || [])
-                .map(
-                  (r) => `
-          <div class="req">
-            <strong>${r.request_id}</strong> · ${r.start_date} to ${r.end_date} · ${r.units}d · <b>${r.status}</b>
-            ${
-              r.status === "pending"
-                ? `
-              <div class="row">
-                <button type="button" onclick="decide('${r.request_id}', 'approve')">Approve</button>
-                <button type="button" onclick="decide('${r.request_id}', 'reject')">Reject</button>
-              </div>`
-                : ""
-            }
-          </div>
-        `,
-                )
-                .join("") || `<div class="muted">No requests yet.</div>`;
+        const reqs = state.employees.flatMap((e) =>
+          (e.requests || []).map((r) => ({
+            ...r,
+            empName: e.name,
+            dept: e.department,
+          })),
+        );
+        $("queueTitle").textContent =
+          state.role === "hr"
+            ? "HR Audit & All Requests"
+            : state.role === "manager"
+              ? "Manager Approval Queue"
+              : "My Leave Requests";
+        $("activeRoleNote").textContent =
+          `Active Console: ${state.role.toUpperCase()}`;
+        $("requestPanel").style.display =
+          state.role === "hr" ? "none" : "block";
 
-            return `
-          <div class="req">
-            <div><strong>${e.name}</strong> <span class="muted">(${e.department})</span></div>
-            <div>Balance: <strong>${e.balance_days}</strong> days</div>
-            ${reqs}
+        if (!reqs.length) {
+          $("queueList").innerHTML =
+            `<div style="color:var(--muted);font-size:13px;">No leave requests yet.</div>`;
+          return;
+        }
+        $("queueList").innerHTML = reqs
+          .map(
+            (r) => `
+        <div class="queue-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${r.empName}</strong>
+            <span class="badge ${r.status}">${r.status}</span>
           </div>
-        `;
-          })
+          <div style="color:var(--muted);margin-top:4px;">${r.start_date} → ${r.end_date} · ${r.units}d · ${r.dept || ""}</div>
+          ${
+            state.role !== "employee" && r.status === "pending" && state.live
+              ? `
+            <div class="actions" style="margin-top:8px;">
+              <button class="btn-sm approve" onclick="decide('${r.request_id}','approve')">Approve</button>
+              <button class="btn-sm reject" onclick="decide('${r.request_id}','reject')">Reject</button>
+            </div>`
+              : ""
+          }
+        </div>
+      `,
+          )
           .join("");
       }
 
-      async function decide(requestId, decision) {
+      async function syncEmployees() {
         try {
-          await api(`/leave-requests/${requestId}/decision`, {
-            method: "POST",
-            body: JSON.stringify({ decision, note: `UI ${decision}` }),
-          });
-          await loadEmployees();
-        } catch (err) {
-          alert(err.message);
+          const res = await fetch(`${apiBase()}/employees`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.employees = data.employees || [];
+          state.live = true;
+          $("apiStatus").textContent = "Live FastAPI Connected";
+          $("apiStatus").className = "status-pill";
+        } catch {
+          state.live = false;
+          $("apiStatus").textContent = "Preview Mode (Fallback Data)";
+          $("apiStatus").className = "status-pill offline";
         }
+        renderBalances();
+        renderCalendar();
+        renderQueue();
       }
 
-      $("submitBtn").addEventListener("click", async () => {
+      async function decide(id, decision) {
+        const res = await fetch(`${apiBase()}/leave-requests/${id}/decision`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision, note: `${state.role} console` }),
+        });
+        const data = await res.json().catch(() => ({}));
+        $("feedback").textContent = res.ok
+          ? `Request ${decision}d.`
+          : data.detail || "Decision failed";
+        await syncEmployees();
+      }
+
+      $("submitReqBtn").addEventListener("click", async () => {
         const payload = {
-          employee_id: $("employeeId").value,
+          employee_id: $("empSelect").value,
           start_date: $("startDate").value,
           end_date: $("endDate").value,
           units: Number($("units").value),
-          idempotency_key: $("idemKey").value.trim(),
+          idempotency_key: $("idemKey").value.trim() || `key-${Date.now()}`,
         };
-        try {
-          await api("/leave-requests", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-          await loadEmployees();
-        } catch (err) {
-          alert(err.message);
+        if (!state.live) {
+          $("feedback").textContent =
+            "Start FastAPI on :8080 (with CORS enabled) to persist live submissions.";
+          return;
         }
+        const res = await fetch(`${apiBase()}/leave-requests`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        $("feedback").textContent = res.ok
+          ? data.idempotent_replay
+            ? "Returned existing request (idempotent replay)."
+            : "Submitted to backend."
+          : `Rejected: ${data.detail || res.status}`;
+        await syncEmployees();
       });
 
-      $("refreshBtn").addEventListener("click", () =>
-        loadEmployees().catch((e) => alert(e.message)),
-      );
-      loadEmployees().catch(() => {
-        $("employeesList").textContent = "Start FastAPI on :8080 first.";
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".tab")
+            .forEach((t) => t.classList.remove("active"));
+          btn.classList.add("active");
+          state.role = btn.dataset.role;
+          renderQueue();
+        });
       });
+
+      $("reloadBtn").addEventListener("click", syncEmployees);
+      syncEmployees();
     </script>
   </body>
 </html>
